@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="SignLens is a real-time sign language detector that runs entirely in your browser. Six signs, on-device inference, zero uploads.">
+  <title>SignLens — Sign Language Detector</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23070b14'/%3E%3Cpath d='M36 72V44a5 5 0 0 1 10 0v20M46 61V34a5 5 0 0 1 10 0v27M56 61V39a5 5 0 0 1 10 0v24M66 63V48a5 5 0 0 1 10 0v20c0 12-9 21-21 21h-7C36 89 30 78 27 68l-3-10a5 5 0 0 1 9-4l6 9' fill='none' stroke='%2367e8d4' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="SignLens home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/>
+          <path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/>
+          <path d="M14 11V6.5a1.5 1.5 0 0 1 3 0V13"/>
+          <path d="M17 12.5V9a1.5 1.5 0 0 1 3 0v6.5C20 19 17.3 21.5 14 21.5h-1.2c-2.3 0-4.4-1.2-5.6-3.2L4.4 13.9a1.6 1.6 0 0 1 2.7-1.7L8 13.5"/>
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <span class="brand-name">SignLens</span>
+        <span class="brand-sub">Sign language detector</span>
+      </span>
+    </a>
+
+    <div class="topbar-right">
+      <div class="status-cluster" role="status" aria-live="polite">
+        <span class="status-pill" id="statusModels" data-state="loading">
+          <span class="dot"></span><span class="status-text">Loading models</span>
+        </span>
+        <span class="status-pill" id="statusCamera" data-state="idle">
+          <span class="dot"></span><span class="status-text">Camera off</span>
+        </span>
+        <span class="status-pill" id="statusHand" data-state="idle">
+          <span class="dot"></span><span class="status-text">No hand</span>
+        </span>
+        <span class="fps-pill" id="fpsPill">-- FPS</span>
+      </div>
+      <button class="icon-btn" id="helpBtn" type="button" aria-label="Help and tips" title="Help and tips">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1.1-1.3 2.1"/><circle cx="12" cy="16.8" r=".9" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="card stage-card" aria-labelledby="stageTitle">
+      <div class="stage-head">
+        <div class="stage-title">
+          <h1 id="stageTitle">Live detector</h1>
+          <p>Show one sign at a time and hold it steady for a moment.</p>
+        </div>
+        <div class="stage-tools">
+          <button class="tool-btn" id="cameraToggleBtn" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1L9 4h6l1.5 2h1A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/>
+            </svg>
+            <span>Start camera</span>
+          </button>
+          <button class="tool-btn icon-only" id="pauseBtn" type="button" disabled aria-label="Pause detection" title="Pause detection (Space)">
+            <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="3.5" height="14" rx="1.2"/></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M8 5.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2A1 1 0 0 0 8 5.8z"/></svg>
+          </button>
+          <button class="tool-btn icon-only" id="mirrorBtn" type="button" aria-label="Mirror camera" aria-pressed="true" title="Mirror camera (M)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v18"/><path d="M8.5 6.5 4 12l4.5 5.5z"/><path d="m15.5 6.5 4.5 5.5-4.5 5.5z" stroke-dasharray="2.6 2.6"/>
+            </svg>
+          </button>
+          <button class="tool-btn icon-only" id="uploadBtn" type="button" aria-label="Analyze a photo" title="Analyze a photo (U)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5.5 17 4.5-4.5 3 3 2.5-2.5 3 4"/>
+            </svg>
+          </button>
+          <button class="tool-btn icon-only" id="fullscreenBtn" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <canvas id="stageCanvas" width="1280" height="720" aria-label="Camera preview with hand tracking overlay"></canvas>
+
+        <div class="stage-badge" id="modeBadge" hidden>
+          <span class="badge-dot"></span><span id="modeBadgeText">Photo mode</span>
+        </div>
+
+        <div class="stage-overlay" id="stageOverlay" data-view="loading">
+          <div class="overlay-panel" data-panel="loading">
+            <span class="spinner" aria-hidden="true"></span>
+            <h2>Warming up the detector</h2>
+            <p id="loaderDetail">Loading hand tracking…</p>
+            <div class="loading-track"><span id="loadingFill"></span></div>
+          </div>
+
+          <div class="overlay-panel" data-panel="start" hidden>
+            <span class="overlay-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V6.5a1.5 1.5 0 0 1 3 0V13"/><path d="M17 12.5V9a1.5 1.5 0 0 1 3 0v6.5C20 19 17.3 21.5 14 21.5h-1.2c-2.3 0-4.4-1.2-5.6-3.2L4.4 13.9a1.6 1.6 0 0 1 2.7-1.7L8 13.5"/>
+              </svg>
+            </span>
+            <h2>Ready when you are</h2>
+            <p>Allow camera access to start detecting, or analyze a photo instead. Your video never leaves this device.</p>
+            <div class="overlay-actions">
+              <button class="primary" id="startBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1L9 4h6l1.5 2h1A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/>
+                </svg>
+                Start camera
+              </button>
+              <button class="ghost" id="uploadAltBtn" type="button">Analyze a photo</button>
+            </div>
+            <p class="overlay-note">No camera? Use one of the sample photos below.</p>
+          </div>
+
+          <div class="overlay-panel" data-panel="starting" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <h2>Starting camera…</h2>
+            <p>If a permission prompt appears, choose Allow.</p>
+          </div>
+
+          <div class="overlay-panel" data-panel="error" hidden>
+            <span class="overlay-mark error-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M12 8v5"/><circle cx="12" cy="16.5" r=".9" fill="currentColor" stroke="none"/><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+              </svg>
+            </span>
+            <h2 id="errorTitle">Camera unavailable</h2>
+            <p id="errorText">Something went wrong while starting the camera.</p>
+            <div class="overlay-actions">
+              <button class="primary" id="retryBtn" type="button">Try again</button>
+              <button class="ghost" id="errorUploadBtn" type="button">Analyze a photo</button>
+            </div>
+          </div>
+
+          <div class="overlay-panel" data-panel="paused" hidden>
+            <span class="overlay-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="3.5" height="14" rx="1.2"/></svg>
+            </span>
+            <h2>Detection paused</h2>
+            <p>The camera is still on, but frames are not being analyzed.</p>
+            <button class="primary" id="resumeBtn" type="button">Resume detection</button>
+          </div>
+        </div>
+
+        <div class="stage-hint">
+          <span><kbd>Space</kbd> pause</span>
+          <span><kbd>M</kbd> mirror</span>
+          <span><kbd>C</kbd> clear message</span>
+        </div>
+      </div>
+
+      <div class="stage-foot">
+        <span class="privacy-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>
+          </svg>
+          On-device inference. Nothing is uploaded or recorded.
+        </span>
+        <span class="stage-foot-right" id="sourceLabel">MediaPipe · TensorFlow.js</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <article class="card prediction-card" id="predictionCard" data-state="idle">
+        <header class="card-head">
+          <h2>Live prediction</h2>
+          <span class="live-chip" id="liveChip" data-state="idle"><span class="live-dot"></span><span id="liveChipText">Idle</span></span>
+        </header>
+
+        <div class="prediction-main">
+          <div class="prediction-emoji" id="predictionEmoji" aria-hidden="true">✋</div>
+          <div class="prediction-copy">
+            <p class="eyebrow" id="predictionEyebrow">Waiting for a hand</p>
+            <h3 class="prediction-label" id="predictionLabel">—</h3>
+            <p class="prediction-sub" id="predictionSub">Start the camera or load a photo to begin.</p>
+          </div>
+          <div class="ring" role="img" aria-label="Prediction confidence">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="ring-bg" cx="50" cy="50" r="42"/>
+              <circle class="ring-fg" id="ringFg" cx="50" cy="50" r="42"/>
+            </svg>
+            <div class="ring-text"><span id="confidenceValue">—</span><small>%</small></div>
+          </div>
+        </div>
+
+        <ul class="prob-list" id="probList" aria-label="Probability for each sign"></ul>
+
+        <div class="stability">
+          <div class="stability-head">
+            <span id="stabilityLabel">Show one hand</span>
+            <span id="stabilityPct">0%</span>
+          </div>
+          <div class="stability-track" role="progressbar" id="stabilityTrack" aria-label="Sign stability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="stabilityFill"></span>
+          </div>
+        </div>
+
+        <div class="prediction-footer">
+          <button class="primary small" id="addCurrentBtn" type="button" disabled>+ Add sign</button>
+          <span class="stats"><span id="statFrames">0</span> frames · <span id="statSigns">0</span> signs</span>
+        </div>
+      </article>
+
+      <article class="card message-card" id="messageCard">
+        <header class="card-head">
+          <h2>Message builder</h2>
+          <span class="count-chip" id="wordCount">0 words</span>
+        </header>
+        <div class="message-box" id="messageBox">
+          <p class="message-empty" id="messageEmpty">Hold a sign steady for a moment and it will be added here.</p>
+          <div class="chips" id="messageChips" aria-live="polite"></div>
+        </div>
+        <div class="message-actions">
+          <button class="ghost small" id="undoBtn" type="button" disabled>Undo</button>
+          <button class="ghost small" id="clearBtn" type="button" disabled>Clear</button>
+          <span class="spacer"></span>
+          <button class="ghost small" id="copyBtn" type="button" disabled>Copy</button>
+          <button class="primary small" id="speakBtn" type="button" disabled>Speak</button>
+        </div>
+        <div class="switch-row auto-add-row">
+          <span>Auto-add stable signs</span>
+          <label class="switch">
+            <input type="checkbox" id="autoAddToggle" checked>
+            <span class="slider" aria-hidden="true"></span>
+          </label>
+        </div>
+      </article>
+
+      <details class="card settings-card" id="settingsCard">
+        <summary>
+          <span class="summary-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2A1.7 1.7 0 0 0 4.7 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z"/>
+            </svg>
+            Camera &amp; settings
+          </span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="settings-body">
+          <label class="field" for="cameraSelect">
+            <span class="field-label">Camera</span>
+            <select id="cameraSelect">
+              <option value="">Default camera</option>
+            </select>
+          </label>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="thresholdRange">Confidence threshold</label>
+              <output id="thresholdValue" for="thresholdRange">65%</output>
+            </div>
+            <input type="range" id="thresholdRange" min="40" max="95" step="1" value="65">
+            <p class="field-hint">Predictions below this score are ignored.</p>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="holdRange">Hold time</label>
+              <output id="holdValue" for="holdRange">0.7s</output>
+            </div>
+            <input type="range" id="holdRange" min="300" max="1600" step="50" value="700">
+            <p class="field-hint">How long a sign must stay stable before it is added.</p>
+          </div>
+
+          <div class="switch-row">
+            <span id="mirrorLabel">Mirror camera</span>
+            <label class="switch">
+              <input type="checkbox" id="mirrorToggle" aria-labelledby="mirrorLabel">
+              <span class="slider" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <span id="landmarksLabel">Show hand skeleton</span>
+            <label class="switch">
+              <input type="checkbox" id="landmarksToggle" aria-labelledby="landmarksLabel">
+              <span class="slider" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <button class="text-btn" id="resetSettingsBtn" type="button">Reset settings</button>
+
+          <div class="model-meta">
+            <span>Model</span>
+            <span>6 signs · 224 × 224 · on-device</span>
+          </div>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <section class="card samples" aria-labelledby="samplesTitle">
+    <div class="section-head">
+      <div>
+        <h2 id="samplesTitle">Try it without a camera</h2>
+        <p>Choose a sample gesture or upload your own photo. Everything is analyzed locally.</p>
+      </div>
+      <button class="ghost small" id="samplesUploadBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/>
+        </svg>
+        Upload photo
+      </button>
+    </div>
+    <div class="sign-grid" id="signGrid"></div>
+    <p class="samples-note">Samples come from the training data used for this model. Click one to see a full prediction.</p>
+  </section>
+
+  <footer class="site-footer">
+    <p>SignLens runs entirely in your browser using MediaPipe HandLandmarker and TensorFlow.js.</p>
+    <p class="footer-right">
+      <button class="link-btn" id="footerHelpBtn" type="button">How it works</button>
+      <span aria-hidden="true">·</span>
+      <span>6 signs · 21 landmarks · 0 uploads</span>
+    </p>
+  </footer>
+
+  <dialog class="help-dialog" id="helpDialog" aria-labelledby="helpTitle">
+    <form method="dialog" class="dialog-top">
+      <button class="dialog-close" aria-label="Close help" value="close">×</button>
+    </form>
+    <h2 id="helpTitle">How SignLens works</h2>
+    <p class="dialog-lead">The entire detection pipeline runs in your browser — no Python server, no uploads, no recordings.</p>
+    <ol class="steps">
+      <li><strong>Find the hand.</strong> MediaPipe locates 21 landmarks, then builds a bounding box around them.</li>
+      <li><strong>Prepare the crop.</strong> The hand is cropped with 20 px of padding and centered on a white 300 × 300 square, just like the original Python app.</li>
+      <li><strong>Classify.</strong> TensorFlow.js resizes the square to 224 × 224 and runs the trained six-sign model on your device.</li>
+    </ol>
+    <h3>Tips for reliable detection</h3>
+    <ul class="tips">
+      <li>Keep one hand clearly inside the frame, with the palm and fingers visible.</li>
+      <li>Use even lighting and avoid a busy background behind your hand.</li>
+      <li>Hold the sign still until the stability bar fills.</li>
+      <li>Move a little closer or farther if the prediction looks unsure.</li>
+    </ul>
+    <h3>Keyboard shortcuts</h3>
+    <dl class="shortcuts">
+      <div><dt><kbd>Space</kbd></dt><dd>Pause / resume detection</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Mirror the camera</dd></div>
+      <div><dt><kbd>L</kbd></dt><dd>Show / hide the hand skeleton</dd></div>
+      <div><dt><kbd>C</kbd></dt><dd>Clear the message</dd></div>
+      <div><dt><kbd>U</kbd></dt><dd>Upload a photo</dd></div>
+    </dl>
+    <p class="dialog-footnote">Supported signs: Hello, I love you, No, Please, Thank you, Yes. The confidence score is the model's softmax output and is not a guarantee.</p>
+  </dialog>
+
+  <video id="video" class="source-video" playsinline muted autoplay aria-hidden="true"></video>
+  <input id="fileInput" type="file" accept="image/*" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/tf.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
