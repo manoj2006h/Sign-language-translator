@@ -1,0 +1,6 @@
+cvzone==2.0.0
+mediapipe==1.4.0
+numpy==2.5.5
+opencv-python==5.1.0.95
+tensorflow==2.22.0
+tf-keras==2.22.0

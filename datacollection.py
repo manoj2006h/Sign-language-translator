@@ -3,6 +3,7 @@ from cvzone.HandTrackingModule import HandDetector
 import numpy as np
 import math
 import time
+import os
 
 cap = cv2.VideoCapture(0)
 detector = HandDetector(maxHands=1)
@@ -10,11 +11,17 @@ offset = 20
 imgSize = 300
 counter = 0
 
-folder = "/Users/manojh/Desktop/miniproject2/Data/Hello"
+folder = "/Users/manojh/Desktop/miniproject2/Data/Thankyou"
+os.makedirs(folder, exist_ok=True)
 
 while True:
     success, img = cap.read()
+    if not success:
+        print("Could not read from webcam. Check camera permissions / connection.")
+        break
+
     hands, img = detector.findHands(img)
+    imgWhite = None
     if hands:
         hand = hands[0]
         x, y, w, h = hand['bbox']
@@ -46,8 +53,16 @@ while True:
         cv2.imshow('ImageWhite', imgWhite)
 
     cv2.imshow('Image', img)
-    key = cv2.waitKey(1)
+    key = cv2.waitKey(1) & 0xFF
     if key == ord("s"):
-        counter += 1
-        cv2.imwrite(f'{folder}/Image_{time.time()}.jpg', imgWhite)
-        print(counter)
+        if imgWhite is not None:
+            counter += 1
+            cv2.imwrite(f'{folder}/Image_{time.time()}.jpg', imgWhite)
+            print(counter)
+        else:
+            print("No hand detected - nothing saved")
+    if key == ord("q") or key == 27:
+        break
+
+cap.release()
+cv2.destroyAllWindows()
